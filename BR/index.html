@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabela Brasileirão 2026</title>
+    <style>
+        #loader-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .curtain {
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            background-color: #1b5e20;
+            transition: transform 1.2s cubic-bezier(0.7, 0, 0.3, 1);
+            z-index: 1;
+        }
+        .curtain-left { left: 0; }
+        .curtain-right { right: 0; }
+
+        .loaded .curtain-left { transform: translateX(-100%); }
+        .loaded .curtain-right { transform: translateX(100%); }
+        .loaded #loader-content { opacity: 0; transition: 0.8s; pointer-events: none; }
+
+        #loader-content {
+            position: relative;
+            z-index: 10;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .bola-futebol {
+            width: 100px;
+            z-index: 20; 
+            position: relative;
+            animation: descerBola 1.5s ease-out forwards, girarBola 2.5s linear infinite 1.5s;
+        }
+
+        @keyframes descerBola {
+            0% { transform: translateY(-100vh) rotate(0deg); }
+            100% { transform: translateY(0) rotate(360deg); }
+        }
+
+        @keyframes girarBola {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .vortex {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            z-index: 5;
+        }
+
+        .brasao-animado {
+            position: absolute;
+            width: 45px;
+            opacity: 0;
+            left: -22.5px;
+            top: -22.5px;
+            animation: entrarNoVortex 4s ease-in forwards;
+        }
+
+        @keyframes entrarNoVortex {
+            0% {
+                transform: rotate(var(--rot)) translate(550px) rotate(calc(var(--rot) * -1));
+                opacity: 0;
+                scale: 1.2;
+            }
+            10% { opacity: 1; }
+            100% {
+                transform: rotate(calc(var(--rot) + 1200deg)) translate(0) rotate(calc(var(--rot) * -1 - 1200deg));
+                opacity: 0;
+                scale: 0.1;
+            }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; }
+        header {
+            background: linear-gradient(rgba(27, 94, 32, 0.85), rgba(46, 125, 50, 0.85)), 
+                        url('imagens/bandeira.jpg') center/cover;
+            color: white; text-align: center; padding: 50px 15px;
+        }
+        main { max-width: 1000px; margin: 20px auto; background: white; border-radius: 12px; padding: 10px; }
+        .tabela-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        th, td { padding: 12px 10px; text-align: center; border-bottom: 1px solid #eee; }
+        
+        th.time-label { text-align: left; padding-left: 55px; }
+
+        .coluna-time { display: flex; align-items: center; gap: 15px; text-align: left; font-weight: 600; }
+        .escudo { width: 30px; height: 30px; object-fit: contain; }
+        
+        .libertadores { border-left: 5px solid #2e7d32; background-color: #f1f8e9 !important; }
+        .rebaixamento { border-left: 5px solid #d32f2f; background-color: #ffeef0 !important; }
+    </style>
+</head>
+<body>
+
+<div id="loader-container">
+    <div class="curtain curtain-left"></div>
+    <div class="curtain curtain-right"></div>
+    <div id="loader-content">
+        <img src="imagens/bola.png" class="bola-futebol" id="bola-principal" alt="Carregando...">
+        <div id="vortex-container" class="vortex"></div>
+    </div>
+</div>
+
+<header>
+    <h1>Brasileirão 2026</h1>
+    <p>Classificação Atualizada</p>
+</header>
+
+<main>
+    <div class="tabela-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Pos</th>
+                    <th class="time-label">Time</th>
+                    <th>PTS</th>
+                    <th>J</th>
+                    <th>V</th>
+                    <th>E</th>
+                    <th>D</th>
+                    <th>SG</th>
+                </tr>
+            </thead>
+            <tbody id="corpo-tabela"></tbody>
+        </table>
+    </div>
+</main>
+
+<script>
+    const timesLoader = ["flamengo", "palmeiras", "botafogo", "sao-paulo", "corinthians", "vasco", "goias", "coritiba"];
+
+    // Função que cria os brasões e inicia o loader
+    function iniciarAnimacao() {
+        const vortex = document.getElementById('vortex-container');
+        
+        timesLoader.forEach((time, index) => {
+            const img = document.createElement('img');
+            img.src = `imagens/${time}.png`;
+            img.className = 'brasao-animado';
+            
+            // Define o ângulo de saída de cada brasão dinamicamente
+            const angulo = (360 / timesLoader.length) * index;
+            img.style.setProperty('--rot', `${angulo}deg`);
+            
+            img.style.animationDelay = `${1.8 + (index * 0.45)}s`;
+            
+            vortex.appendChild(img);
+        });
+
+        setTimeout(() => {
+            document.getElementById('bola-principal').style.animation = "none";
+            document.getElementById('loader-container').classList.add('loaded');
+            
+            // Remove o container do loader do site após a animação de abertura
+            setTimeout(() => {
+                document.getElementById('loader-container').style.display = "none";
+            }, 1500);
+        }, 9000); 
+    }
+
+    async function carregarTabela() {
+        const corpo = document.getElementById('corpo-tabela');
+        const dados = [
+            { pos: 1, nome: "Flamengo", pts: 65, j: 30, v: 20, e: 5, d: 5, sg: 30 },
+            { pos: 2, nome: "Palmeiras", pts: 62, j: 30, v: 18, e: 8, d: 4, sg: 25 },
+            { pos: 3, nome: "Botafogo", pts: 60, j: 30, v: 18, e: 6, d: 6, sg: 20 },
+            { pos: 4, nome: "Sao-Paulo", pts: 58, j: 30, v: 17, e: 7, d: 6, sg: 15 },
+            { pos: 17, nome: "Corinthians", pts: 32, j: 30, v: 8, e: 8, d: 14, sg: -5 },
+            { pos: 18, nome: "Vasco", pts: 28, j: 30, v: 7, e: 7, d: 16, sg: -15 },
+            { pos: 19, nome: "Goias", pts: 25, j: 30, v: 6, e: 7, d: 17, sg: -20 },
+            { pos: 20, nome: "Coritiba", pts: 20, j: 30, v: 5, e: 5, d: 20, sg: -30 }
+        ];
+
+        corpo.innerHTML = "";
+        dados.forEach(time => {
+            const tr = document.createElement('tr');
+            // Aplica classes de cor conforme a posição na tabela
+            if (time.pos <= 4) tr.classList.add('libertadores');
+            if (time.pos >= 17) tr.classList.add('rebaixamento');
+            
+            const nomeArquivo = time.nome.toLowerCase() + ".png";
+
+            // Monta a estrutura HTML de cada linha
+            tr.innerHTML = `
+                <td>${time.pos}</td>
+                <td>
+                    <div class="coluna-time">
+                        <img src="imagens/${nomeArquivo}" class="escudo" alt="Escudo ${time.nome}">
+                        <span>${time.nome.replace('-', ' ')}</span>
+                    </div>
+                </td>
+                <td><strong>${time.pts}</strong></td>
+                <td>${time.j}</td>
+                <td>${time.v}</td>
+                <td>${time.e}</td>
+                <td>${time.d}</td>
+                <td>${time.sg}</td>
+            `;
+            corpo.appendChild(tr);
+        });
+    }
+
+    // Gatilho inicial
+    window.onload = () => {
+        iniciarAnimacao();
+        carregarTabela();
+    };
+</script>
+
+</body>
+</html>
